@@ -81,8 +81,44 @@ RUN wget "https://www.nuget.org/api/v2/package/Microsoft.XAudio2.Redist/1.2.11" 
 # Install arkmanager (https://github.com/arkmanager/ark-server-tools) so it's available
 # from an interactive shell inside the container. It is not used by any of this image's
 # own scripts, just made available for manual/ad-hoc server management.
-RUN wget -q "https://raw.githubusercontent.com/arkmanager/ark-server-tools/master/tools/arkmanager" -O /usr/local/bin/arkmanager && \
-    chmod +x /usr/local/bin/arkmanager
+#
+# arkmanager refuses to run as root by default - it expects a dedicated unprivileged
+# "steam" system user to drop privileges into (via sudo/runuser), and aborts instead of
+# guessing when that user doesn't exist. This image has no such user and always runs as
+# root regardless of PUID/PGID (those only chown specific files, e.g. xaudio2_9.dll
+# above; nothing here ever switches the running user), and has no sudo binary installed
+# either. So: /usr/local/bin/arkmanager is a thin wrapper around the real script
+# (installed as arkmanager-bin) that passes arkmanager's own documented
+# "--run-as-root-i-know-what-im-doing" escape hatch when invoked as root, and the shipped
+# /etc/arkmanager/arkmanager.cfg sets steamcmd_user="--me" so arkmanager operates as
+# whichever user invoked it instead of trying to sudo/runuser into "steam". Without both
+# of these, even a bare `arkmanager` call fails immediately with
+# "Invalid steamcmd_user in config file".
+RUN wget -q "https://raw.githubusercontent.com/arkmanager/ark-server-tools/master/tools/arkmanager" -O /usr/local/bin/arkmanager-bin && \
+    chmod +x /usr/local/bin/arkmanager-bin && \
+    printf '%s\n' \
+        '#!/usr/bin/env bash' \
+        'if [ "$(id -u)" = "0" ]; then' \
+        '  exec /usr/local/bin/arkmanager-bin --run-as-root-i-know-what-im-doing "$@"' \
+        'else' \
+        '  exec /usr/local/bin/arkmanager-bin "$@"' \
+        'fi' \
+        > /usr/local/bin/arkmanager && \
+    chmod +x /usr/local/bin/arkmanager && \
+    mkdir -p /etc/arkmanager/instances && \
+    printf '%s\n' \
+        'steamcmd_user="--me"' \
+        'steamcmdroot="/usr/games"' \
+        'steamcmdexec="steamcmd"' \
+        'steamcmd_appinfocache="/root/Steam/appcache/appinfo.vdf"' \
+        'steamcmd_workshoplog="/root/Steam/logs/workshop_log.txt"' \
+        "arkbackupdir=\"${BACKUPS_DIR}\"" \
+        "logdir=\"${LOGS_DIR}\"" \
+        'defaultinstance="main"' \
+        > /etc/arkmanager/arkmanager.cfg && \
+    printf '%s\n' \
+        "arkserverroot=\"${SERVER_DIR}\"" \
+        > /etc/arkmanager/instances/main.cfg
 
 RUN groupadd -g "$PGID" -o ark-sa && \
     useradd -l -g "$PGID" -u "$PUID" -o --create-home ark-sa && \
