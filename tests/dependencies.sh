@@ -50,6 +50,12 @@ perform_test "Verify unzip is Installed" \
                 johnnyknighten/ark-sa-server:latest \
                 -v > /dev/null 2>&1'
 
+perform_test "Verify arkmanager is Installed" \
+             'docker run --rm \
+                --entrypoint bash \
+                johnnyknighten/ark-sa-server:latest \
+                -c "arkmanager --version > /dev/null 2>&1"'
+
 perform_test "Verify GE's Wine Proton Fork's Directory Exists" \
             "docker run --rm \
               --entrypoint test \

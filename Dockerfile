@@ -37,7 +37,7 @@ ENV DEBUG=False \
     SCHEDULED_UPDATE=False \
     BACKUP_BEFORE_UPDATE=False \
     UPDATE_CRON="0 5 * * 0" \
-    BACKUP_ON_STOP=True \
+    BACKUP_ON_STOP=False \
     SCHEDULED_BACKUP=False \
     BACKUP_CRON="0 6 * * *" \
     ZIP_BACKUPS=False \
@@ -51,6 +51,7 @@ RUN set -x && \
     apt-get update && \
     apt-get install --no-install-recommends -y  \
                         wget \
+                        curl \
                         xz-utils \
                         xvfb \
                         supervisor \
@@ -76,6 +77,12 @@ RUN wget "https://www.nuget.org/api/v2/package/Microsoft.XAudio2.Redist/1.2.11" 
     cp xaudio2_extract/build/native/release/bin/x64/xaudio2_9redist.dll $SERVER_DIR/ShooterGame/Binaries/Win64/xaudio2_9.dll && \
     chmod 775 $SERVER_DIR/ShooterGame/Binaries/Win64/xaudio2_9.dll && \
     chown 7777:7777 $SERVER_DIR/ShooterGame/Binaries/Win64/xaudio2_9.dll
+
+# Install arkmanager (https://github.com/arkmanager/ark-server-tools) so it's available
+# from an interactive shell inside the container. It is not used by any of this image's
+# own scripts, just made available for manual/ad-hoc server management.
+RUN wget -q "https://raw.githubusercontent.com/arkmanager/ark-server-tools/master/tools/arkmanager" -O /usr/local/bin/arkmanager && \
+    chmod +x /usr/local/bin/arkmanager
 
 RUN groupadd -g "$PGID" -o ark-sa && \
     useradd -l -g "$PGID" -u "$PUID" -o --create-home ark-sa && \

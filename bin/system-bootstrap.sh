@@ -9,8 +9,10 @@ echo "System Bootstrap - Starting"
 cleanup() {
     echo "System Bootstrap - Cleanup Starting"
     supervisorctl stop all
-    supervisorctl start ark-sa-backup
-    wait_for_backup_completion
+    if [[ "$BACKUP_ON_STOP" = "True" ]]; then
+      supervisorctl start ark-sa-backup
+      wait_for_backup_completion
+    fi
     supervisorctl exit
     echo "System Bootstrap - Cleanup Stopping"
 }

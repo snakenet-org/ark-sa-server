@@ -1,3 +1,18 @@
+## [Unreleased]
+
+### Features
+
+* install arkmanager (ark-server-tools) in the image, available on `PATH` for manual server management from a shell inside the container
+
+### Bug Fixes
+
+* disable automatic backups by default; `BACKUP_ON_STOP` now defaults to `False` (previously `True`), so a fresh container no longer backs up on scheduled restart, scheduled update, container stop, or a schedule unless explicitly opted into
+* honor `BACKUP_ON_STOP` in `system-bootstrap.sh`'s shutdown handling, which previously always ran a backup on container stop regardless of the setting
+
+### Documentation
+
+* rewrote README.md to lead with how to run the container, removed content not reflected in the repository, and reorganized configuration/backups/clustering into fewer, more concise sections
+
 ## [2.2.2](https://github.com/Johnny-Knighten/ark-sa-server/compare/2.2.1...2.2.2) (2026-01-13)
 
 
