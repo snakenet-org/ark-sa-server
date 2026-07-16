@@ -33,9 +33,21 @@ launch_update_service() {
 }
 
 generate_config_files() {
-  mkdir -p "${SERVER_DIR}/ShooterGame/Saved/Config/WindowsServer"
+  local config_dir="${SERVER_DIR}/ShooterGame/Saved/Config"
+  mkdir -p "${config_dir}/WindowsServer"
 
-  if [[ ! -f "${SERVER_DIR}/ShooterGame/Saved/Config/WindowsServer/GameUserSettings.ini" || "$MANUAL_CONFIG" != "True" ]]; then
+  # arkmanager (see the Dockerfile's arkmanager section) hardcodes the ARK: Survival
+  # Evolved config path (Config/LinuxServer/GameUserSettings.ini) with no ASA-aware
+  # override - ASA's dedicated server is a Windows binary run under Proton, so its real
+  # config lives under Config/WindowsServer instead. Symlink LinuxServer -> WindowsServer
+  # so arkmanager (rconcmd, etc.) transparently reads/writes the same file. Only created
+  # when nothing is already there, so it never clobbers a real LinuxServer directory or
+  # an existing symlink.
+  if [[ ! -e "${config_dir}/LinuxServer" && ! -L "${config_dir}/LinuxServer" ]]; then
+    ln -s WindowsServer "${config_dir}/LinuxServer"
+  fi
+
+  if [[ ! -f "${config_dir}/WindowsServer/GameUserSettings.ini" || "$MANUAL_CONFIG" != "True" ]]; then
     echo "ARK SA Bootstrap - Generating GameUserSettings.ini"
 
     export CONFIG_GameUserSettings_SessionSettings_SessionName="${SERVER_NAME}"
@@ -46,7 +58,7 @@ generate_config_files() {
     export CONFIG_GameUserSettings_ServerSettings_ServerAdminPassword="${ADMIN_PASSWORD}"
     export CONFIG_GameUserSettings_ServerSettings_ServerPVE="${ENABLE_PVE}"
 
-    python3 /usr/local/bin/config_from_env_vars/main.py --path "${SERVER_DIR}/ShooterGame/Saved/Config/WindowsServer"
+    python3 /usr/local/bin/config_from_env_vars/main.py --path "${config_dir}/WindowsServer"
   else
     echo "ARK SA Bootstrap - Skipping GameUserSettings.ini Generation MANAUL_CONFIG is True"
   fi
